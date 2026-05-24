@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const NEW_FILE_ICON = (
   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -42,8 +42,23 @@ function formatDate(isoString) {
   return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
 }
 
-export function Sidebar({ activeTab, onTabChange, files, selectedFile, onSelectFile, onCreateClick, onManageTemplates }) {
+export function Sidebar({ activeTab, onTabChange, files, selectedFile, onSelectFile, onCreateClick, onDelete, onManageTemplates }) {
   const [search, setSearch] = useState('');
+  const [contextMenu, setContextMenu] = useState(null);
+
+  useEffect(() => {
+    if (!contextMenu) return;
+    const close = () => setContextMenu(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, [contextMenu]);
+
+  const handleContextMenu = (e, fileName) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onSelectFile(fileName);
+    setContextMenu({ x: e.clientX, y: e.clientY });
+  };
 
   const filtered = files.filter((f) =>
     f.name.toLowerCase().includes(search.toLowerCase())
@@ -108,13 +123,16 @@ export function Sidebar({ activeTab, onTabChange, files, selectedFile, onSelectF
             <div
               key={file.name}
               onClick={() => onSelectFile(file.name)}
+              onContextMenu={(e) => handleContextMenu(e, file.name)}
               className={`sidebar-item flex items-center gap-2.5 ${selectedFile === file.name ? 'active' : ''}`}
             >
               {activeTab === 'journals' ? JOURNAL_ICON : NOTE_ICON}
-              <span className="flex-1 truncate">{file.name}</span>
-              <span className="text-[10px] text-slate-400 flex-shrink-0">
-                {formatDate(file.modified)}
-              </span>
+              <div className="flex-1 min-w-0">
+                <span className="block truncate text-sm">{file.name}</span>
+                <span className="text-[10px] text-slate-400 leading-tight">
+                  创建: {formatDate(file.created)} · 修改: {formatDate(file.modified)}
+                </span>
+              </div>
             </div>
           ))
         )}
@@ -138,6 +156,32 @@ export function Sidebar({ activeTab, onTabChange, files, selectedFile, onSelectF
           管理模板
         </button>
       </div>
+
+      {contextMenu && (
+        <div
+          className="fixed z-50 bg-white rounded-lg shadow-lg border border-slate-200 py-1 min-w-[160px]"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+        >
+          <button
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+            onClick={() => { onCreateClick(); setContextMenu(null); }}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            新建{activeTab === 'journals' ? '日志' : '笔记'}
+          </button>
+          <button
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+            onClick={() => { onDelete(); setContextMenu(null); }}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            删除
+          </button>
+        </div>
+      )}
     </div>
   );
 }

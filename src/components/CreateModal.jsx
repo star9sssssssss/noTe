@@ -2,26 +2,19 @@ import { useState, useEffect } from 'react';
 import { api } from '../api';
 
 export function CreateModal({ activeTab, onClose, onCreate, onManageTemplates }) {
-  const [title, setTitle] = useState('');
+  const isJournal = activeTab === 'journals';
+  const today = new Date().toISOString().split('T')[0];
+  const [title, setTitle] = useState(isJournal ? today : '');
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const isJournal = activeTab === 'journals';
-  const today = new Date().toISOString().split('T')[0];
 
   useEffect(() => {
     api.listTemplates()
       .then(setTemplates)
       .catch(() => setTemplates([]));
   }, []);
-
-  useEffect(() => {
-    if (isJournal) {
-      setTitle(today);
-    }
-  }, [isJournal, today]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

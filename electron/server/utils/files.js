@@ -107,6 +107,7 @@ function listFiles(dirPath, extension = '.md') {
         name: dirent.name.replace(/\.md$/, ''),
         fileName: dirent.name,
         path: fullPath,
+        created: stats.birthtime.toISOString(),
         modified: stats.mtime.toISOString(),
         size: stats.size,
         frontMatter,
@@ -138,12 +139,20 @@ function writeFile(filePath, content) {
   fs.writeFileSync(filePath, content, 'utf-8');
 }
 
-function deleteFile(filePath) {
+async function deleteFile(filePath) {
   if (!fs.existsSync(filePath)) {
     throw new Error('文件不存在');
   }
   if (electronShell) {
-    electronShell.trashItem(filePath);
+    await electronShell.trashItem(filePath);
+    if (fs.existsSync(filePath)) {
+      const trashDir = path.join(path.dirname(filePath), '..', '.trash');
+      if (!fs.existsSync(trashDir)) {
+        fs.mkdirSync(trashDir, { recursive: true });
+      }
+      const trashName = `${Date.now()}_${path.basename(filePath)}`;
+      fs.renameSync(filePath, path.join(trashDir, trashName));
+    }
   } else {
     const trashDir = path.join(path.dirname(filePath), '..', '.trash');
     if (!fs.existsSync(trashDir)) {

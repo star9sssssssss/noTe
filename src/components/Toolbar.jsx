@@ -26,6 +26,8 @@ const VIEW_LABELS = { edit: '编辑', split: '分屏', preview: '预览' };
 export function Toolbar({
   activeTab,
   selectedFile,
+  selectedCreated,
+  selectedModified,
   viewMode,
   onViewModeChange,
   onDelete,
@@ -34,6 +36,13 @@ export function Toolbar({
   onDismissError,
 }) {
   if (!selectedFile) return null;
+
+  const formatTime = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short', day: 'numeric' }) +
+      ' ' + d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  };
 
   return (
     <div className="h-12 flex items-center justify-between px-4 border-b border-slate-200 bg-white flex-shrink-0">
@@ -47,6 +56,11 @@ export function Toolbar({
           <span className="text-[11px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded flex-shrink-0">
             {activeTab === 'journals' ? '日志' : '笔记'}
           </span>
+          {(selectedCreated || selectedModified) && (
+            <span className="text-[11px] text-slate-400 flex-shrink-0">
+              创建: {formatTime(selectedCreated)}  | 修改: {formatTime(selectedModified)}
+            </span>
+          )}
         </div>
         {saving && (
           <span className="text-[11px] text-amber-500 animate-pulse flex-shrink-0">保存中...</span>
@@ -55,7 +69,6 @@ export function Toolbar({
 
       {/* Right: actions */}
       <div className="flex items-center gap-2">
-        {/* Error toast */}
         {error && (
           <div className="flex items-center gap-2 bg-red-50 text-red-600 text-xs px-3 py-1.5 rounded-lg">
             <span className="truncate max-w-[200px]">{error}</span>
@@ -67,7 +80,6 @@ export function Toolbar({
           </div>
         )}
 
-        {/* View mode toggle */}
         <div className="flex bg-slate-100 rounded-lg p-0.5">
           {(['edit', 'split', 'preview']).map((mode) => (
             <button
@@ -85,7 +97,6 @@ export function Toolbar({
           ))}
         </div>
 
-        {/* Delete */}
         <button
           onClick={onDelete}
           className="p-1.5 text-slate-400 hover:text-red-500 rounded-md hover:bg-red-50 transition-all"

@@ -34,11 +34,35 @@ export default function App() {
   }, [activeTab]);
 
   useEffect(() => {
-    loadFiles();
-    setSelectedFile(null);
-    setFileContent('');
-    setRawContent('');
-  }, [activeTab, loadFiles]);
+    let cancelled = false;
+
+    const init = async () => {
+      setSelectedFile(null);
+      setFileContent('');
+      setRawContent('');
+
+      try {
+        const listFn = activeTab === 'journals' ? api.listJournals : api.listNotes;
+        const data = await listFn();
+        if (cancelled) return;
+        setFiles(data);
+
+        if (data.length > 0) {
+          const getFn = activeTab === 'journals' ? api.getJournal : api.getNote;
+          const fileData = await getFn(data[0].name);
+          if (cancelled) return;
+          setSelectedFile(data[0].name);
+          setFileContent(fileData.content);
+          setRawContent(fileData.raw);
+        }
+      } catch (err) {
+        if (!cancelled) setError('加载文件列表失败：' + err.message);
+      }
+    };
+
+    init();
+    return () => { cancelled = true; };
+  }, [activeTab]);
 
   const loadFile = useCallback(async (name) => {
     try {
@@ -126,6 +150,23 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    const handler = (e) => {
+      const tag = e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.ctrlKey && e.key === 'n') {
+        e.preventDefault();
+        setShowCreateModal(true);
+      } else if (e.ctrlKey && e.key === 'd') {
+        e.preventDefault();
+        handleDelete();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [selectedFile, activeTab]);
+
   return (
     <div className="h-full flex bg-white">
       {/* Sidebar */}
@@ -136,6 +177,7 @@ export default function App() {
         selectedFile={selectedFile}
         onSelectFile={loadFile}
         onCreateClick={() => setShowCreateModal(true)}
+        onDelete={handleDelete}
         onManageTemplates={() => setShowTemplateModal(true)}
       />
 
@@ -144,6 +186,8 @@ export default function App() {
         <Toolbar
           activeTab={activeTab}
           selectedFile={selectedFile}
+          selectedCreated={files.find(f => f.name === selectedFile)?.created}
+          selectedModified={files.find(f => f.name === selectedFile)?.modified}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           onDelete={handleDelete}
@@ -206,6 +250,7 @@ export default function App() {
 
       {showCreateModal && (
         <CreateModal
+          key={activeTab}
           activeTab={activeTab}
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreate}

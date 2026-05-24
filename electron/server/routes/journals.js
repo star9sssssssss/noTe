@@ -53,13 +53,7 @@ router.post('/', (req, res) => {
     if (req.body.template) {
       content = req.body.template;
     } else {
-      const dateStr = new Date().toISOString().split('T')[0];
-      content = `---
-date: ${dateStr}
-tags: []
----
-
-# ${name}
+      content = `# ${name}
 
 `;
     }
@@ -91,13 +85,13 @@ router.put('/:name', (req, res) => {
 });
 
 // Delete a journal
-router.delete('/:name', (req, res) => {
+router.delete('/:name', async (req, res) => {
   try {
     const dir = getDir(req.userDataPath);
     const safeName = sanitizeFilename(req.params.name);
     const filePath = path.join(dir, `${safeName}.md`);
 
-    deleteFile(filePath);
+    await deleteFile(filePath);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: '删除日志失败：' + err.message });

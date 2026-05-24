@@ -52,13 +52,7 @@ router.post('/', (req, res) => {
     if (req.body.template) {
       content = req.body.template;
     } else {
-      content = `---
-title: ${name}
-tags: []
-created: ${new Date().toISOString()}
----
-
-# ${name}
+      content = `# ${name}
 
 `;
     }
@@ -90,13 +84,13 @@ router.put('/:name', (req, res) => {
 });
 
 // Delete a note
-router.delete('/:name', (req, res) => {
+router.delete('/:name', async (req, res) => {
   try {
     const dir = getDir(req.userDataPath);
     const safeName = sanitizeFilename(req.params.name);
     const filePath = path.join(dir, `${safeName}.md`);
 
-    deleteFile(filePath);
+    await deleteFile(filePath);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: '删除笔记失败：' + err.message });
